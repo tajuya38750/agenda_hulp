@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda Telefónica HULP — Vista Previa</title>
+  <!-- PWA: instalable y funcional sin cobertura -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icono-192.png" />
+  <link rel="apple-touch-icon" href="icono-180.png" />
+  <meta name="theme-color" content="#0c4a6e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Agenda HULP" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            scs: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bae0fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col pb-20 lg:pb-0">
+
+  <!-- Barra institucional superior (compacta en móvil) -->
+  <header class="bg-gradient-to-r from-scs-900 via-scs-800 to-scs-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Identidad del centro -->
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm uppercase tracking-wider text-scs-200 font-medium truncate">SCS · Área de Salud de La Palma</p>
+            <h1 class="text-lg sm:text-2xl font-bold leading-tight truncate">Agenda Telefónica HULP</h1>
+          </div>
+        </div>
+
+        <!-- Indicador de estado -->
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-amber-400/20 text-amber-100 border border-amber-300/30 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+          <span class="hidden sm:inline">Vista Previa (Muestra)</span>
+          <span class="sm:hidden">Muestra</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de accesos rápidos (deslizable en horizontal en móvil) -->
+  <section class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex items-center gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5">
+        <span class="text-xs font-bold uppercase tracking-wide text-slate-400 shrink-0">Rápidos:</span>
+        <div id="quickAccessContainer" class="flex items-center gap-2 shrink-0">
+          <!-- Botones generados dinámicamente -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contenido principal -->
+  <main class="max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 flex-1">
+
+    <!-- Buscador principal fijo visualmente y filtros rápidos -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-5 mb-4 sm:mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <!-- Campo de búsqueda -->
+        <div class="md:col-span-7 relative">
+          <label for="searchInput" class="sr-only sm:not-sr-only sm:block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+            Buscar por puesto, servicio o extensión
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+              </svg>
+            </span>
+            <input
+              id="searchInput"
+              type="search"
+              inputmode="search"
+              placeholder="Buscar puesto, sección o nº (ej. 35999)..."
+              class="w-full pl-11 pr-10 py-3.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-scs-600 focus:ring-2 focus:ring-scs-200 outline-none transition text-base sm:text-lg"
+              autocomplete="off"
+            />
+            <button
+              id="clearSearchBtn"
+              type="button"
+              aria-label="Limpiar búsqueda"
+              class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 p-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector rápido de sección (botón táctil en móvil que abre el panel / select en escritorio) -->
+        <div class="md:col-span-5">
+          <label for="sectionSelect" class="sr-only sm:not-sr-only sm:block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+            Filtrar por sección
+          </label>
+
+          <!-- Botón móvil para abrir el selector cómodo de secciones -->
+          <button
+            id="mobileSectionTrigger"
+            type="button"
+            class="lg:hidden w-full flex items-center justify-between px-4 py-3.5 rounded-xl border border-slate-300 bg-slate-50 active:bg-slate-100 text-left transition"
+          >
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-scs-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7" />
+              </svg>
+              <span id="mobileSectionLabel" class="text-base font-semibold text-slate-700 truncate">Todas las secciones</span>
+            </span>
+            <span class="text-sm font-semibold text-scs-700 bg-scs-50 px-3 py-1 rounded-lg shrink-0 ml-2">Cambiar</span>
+          </button>
+
+          <!-- Select nativo para escritorio/tablet grande -->
+          <select
+            id="sectionSelect"
+            class="hidden lg:block w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-scs-600 focus:ring-2 focus:ring-scs-200 outline-none transition text-sm sm:text-base font-medium text-slate-700"
+          >
+            <!-- Opciones generadas dinámicamente -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Índice alfabético (deslizable en 1 sola línea en móvil, envuelto en escritorio) -->
+      <div class="mt-3 pt-3 border-t border-slate-100">
+        <div
+          id="alphabetFilter"
+          class="flex items-center gap-1.5 overflow-x-auto lg:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5"
+        >
+          <!-- Letras generadas dinámicamente -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Layout de dos columnas: Panel lateral de secciones (escritorio) + Resultados -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Panel lateral de secciones (visible en pantallas grandes) -->
+      <aside class="hidden lg:block lg:col-span-4 xl:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden sticky top-24">
+        <div class="px-4 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wide">Secciones</h2>
+          <span id="sectionCountBadge" class="text-xs font-semibold bg-scs-100 text-scs-800 px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <nav id="sidebarSections" class="p-2 max-h-[65vh] overflow-y-auto space-y-1">
+          <!-- Lista de secciones generada dinámicamente -->
+        </nav>
+      </aside>
+
+      <!-- Área principal de resultados -->
+      <section class="lg:col-span-8 xl:col-span-9">
+        <!-- Barra de estado de resultados -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <h2 id="resultsTitle" class="text-lg sm:text-xl font-bold text-slate-800 truncate">Todas las secciones</h2>
+            <span id="resultsCount" class="text-sm font-semibold bg-slate-200 text-slate-700 px-3 py-1 rounded-full shrink-0">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <!-- Botón de favoritos (visible en escritorio; en móvil está en la barra inferior) -->
+            <button
+              id="toggleFavoritesBtn"
+              type="button"
+              class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition shadow-sm"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <span>Favoritos (<span id="favCount">0</span>)</span>
+            </button>
+            <button
+              id="resetFiltersBtn"
+              type="button"
+              class="hidden px-3.5 py-2 rounded-xl text-sm font-semibold text-scs-700 bg-scs-50 hover:bg-scs-100 active:bg-scs-200 transition"
+            >
+              Ver todo
+            </button>
+          </div>
+        </div>
+
+        <!-- Contenedor de tarjetas de resultados -->
+        <div id="resultsContainer" class="space-y-4">
+          <!-- Resultados generados dinámicamente -->
+        </div>
+
+        <!-- Estado vacío -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center shadow-sm">
+          <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-700 mb-1">No se encontraron extensiones</h3>
+          <p class="text-sm text-slate-500 mb-4">Prueba con otro término de búsqueda o cambia la sección seleccionada.</p>
+          <button
+            id="emptyResetBtn"
+            type="button"
+            class="px-5 py-3 rounded-xl bg-scs-700 text-white text-sm font-semibold hover:bg-scs-800 active:bg-scs-900 transition"
+          >
+            Restablecer filtros
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-slate-500 text-center sm:text-left">
+      <p>Agenda Telefónica HULP (Vista previa móvil — Muestra parcial).</p>
+      <p>Toca cualquier extensión para copiarla al portapapeles.</p>
+    </div>
+  </footer>
+
+  <!-- Panel deslizable de Secciones para Móvil (Bottom Sheet) -->
+  <div id="sectionsDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+  <div
+    id="sectionsDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawerTitle"
+    class="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl shadow-2xl transform translate-y-full transition-transform duration-300 max-h-[82vh] flex flex-col lg:hidden"
+  >
+    <!-- Tirador visual -->
+    <div class="pt-3 pb-1 flex justify-center">
+      <div class="w-12 h-1.5 rounded-full bg-slate-300"></div>
+    </div>
+    <!-- Cabecera del panel -->
+    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h2 id="drawerTitle" class="text-lg font-bold text-slate-800">Seleccionar sección</h2>
+        <p class="text-sm text-slate-500">Elige un servicio para filtrar sus extensiones</p>
+      </div>
+      <button
+        id="closeDrawerBtn"
+        type="button"
+        aria-label="Cerrar panel de secciones"
+        class="p-2.5 rounded-xl bg-slate-100 text-slate-600 active:bg-slate-200"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+        </svg>
+      </button>
+    </div>
+    <!-- Buscador rápido dentro de las secciones -->
+    <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
+      <input
+        id="drawerSectionSearch"
+        type="search"
+        placeholder="Filtrar nombre de sección (ej. Hospitalización)..."
+        class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-scs-600 focus:ring-2 focus:ring-scs-200 outline-none text-base"
+        autocomplete="off"
+      />
+    </div>
+    <!-- Lista de secciones táctil -->
+    <div id="drawerSectionsList" class="p-3 overflow-y-auto space-y-1.5 flex-1">
+      <!-- Generado dinámicamente -->
+    </div>
+  </div>
+
+  <!-- Barra de navegación inferior fija (solo móvil) -->
+  <nav
+    aria-label="Navegación principal móvil"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_rgba(15,23,42,0.06)]"
+  >
+    <div class="grid grid-cols-3 h-[68px] max-w-md mx-auto">
+      <!-- Pestaña 1: Agenda -->
+      <button
+        id="navAgendaBtn"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-scs-700 font-semibold transition active:bg-slate-50"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+        </svg>
+        <span class="text-xs">Agenda</span>
+      </button>
+
+      <!-- Pestaña 2: Secciones -->
+      <button
+        id="navSectionsBtn"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition active:bg-slate-50"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span class="text-xs">Secciones</span>
+      </button>
+
+      <!-- Pestaña 3: Favoritos -->
+      <button
+        id="navFavoritesBtn"
+        type="button"
+        class="relative flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition active:bg-slate-50"
+      >
+        <div class="relative">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span id="mobileFavBadge" class="absolute -top-1.5 -right-3 min-w-[20px] h-[20px] px-1 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center">0</span>
+        </div>
+        <span class="text-xs">Favoritos</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Notificación flotante (Toast) ubicada por encima de la barra móvil -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3.5 rounded-xl shadow-lg flex items-center gap-2.5 text-base font-medium"
+  >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+        </svg>
+        <span class="text-[11px]">Agenda</span>
+      </button>
+
+      <!-- Pestaña 2: Secciones -->
+      <button
+        id="navSectionsBtn"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition active:bg-slate-50"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span class="text-[11px]">Secciones</span>
+      </button>
+
+      <!-- Pestaña 3: Favoritos -->
+      <button
+        id="navFavoritesBtn"
+        type="button"
+        class="relative flex flex-col items-center justify-center gap-1 text-slate-500 font-medium transition active:bg-slate-50"
+      >
+        <div class="relative">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span id="mobileFavBadge" class="absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </div>
+        <span class="text-[11px]">Favoritos</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Notificación flotante (Toast) ubicada por encima de la barra móvil -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-400 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+    </svg>
+    <span id="toastMessage" class="truncate">Extensión copiada</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS DE MUESTRA (Extraídos del listín corregido para la vista previa)
+    // =========================================================================
+    const SAMPLE_CONTACTS = [
+      // ADMISIÓN
+      { id: 'adm-1', seccion: 'ADMISIÓN', descripcion: 'INGRESOS PROGRAMADOS', extension: '35043' },
+      { id: 'adm-2', seccion: 'ADMISIÓN', descripcion: 'CITAS MOSTRADOR', extension: '35006' },
+      { id: 'adm-3', seccion: 'ADMISIÓN', descripcion: 'LISTA DE ESPERA QUIRÚRGICA', extension: '35033' },
+      { id: 'adm-4', seccion: 'ADMISIÓN', descripcion: 'REGISTRO RECIÉN NACIDOS', extension: '33431' },
+      { id: 'adm-5', seccion: 'ADMISIÓN', descripcion: 'DIRECCIÓN ADMISIÓN', extension: '35105' },
+      { id: 'adm-6', seccion: 'ADMISIÓN', descripcion: 'CANALIZACIÓN TRASLADOS (PÚBLICO)', extension: '35042' },
+
+      // CCEE
+      { id: 'ccee-1', seccion: 'CCEE', descripcion: 'OFFICE CCEE', extension: '35334' },
+      { id: 'ccee-2', seccion: 'CCEE', descripcion: 'GINECOLOGÍA 1 CCEE', extension: '35476' },
+      { id: 'ccee-3', seccion: 'CCEE', descripcion: 'CONSULTA PEDIATRÍA CCEE', extension: '35445' },
+      { id: 'ccee-4', seccion: 'CCEE', descripcion: 'DERMATOLOGÍA 1 CCEE', extension: '35167' },
+      { id: 'ccee-5', seccion: 'CCEE', descripcion: 'TRAUMATOLOGÍA 1 CCEE', extension: '35173' },
+      { id: 'ccee-6', seccion: 'CCEE', descripcion: 'UROLOGÍA CCEE', extension: '35178' },
+      { id: 'ccee-7', seccion: 'CCEE', descripcion: 'ENFERMERÍA SALUD MENTAL CCEE', extension: '35061' },
+
+      // CENTRAL TELEFÓNICA
+      { id: 'cent-1', seccion: 'CENTRAL TELEFÓNICA', descripcion: 'CENTRALITA TELEFONISTAS', extension: '35999' },
+
+      // DESFIBRILADOR
+      { id: 'desf-1', seccion: 'DESFIBRILADOR', descripcion: 'DESFIBRILADOR PASILLO PLANTA -2', extension: '38139' },
+
+      // DIRECCIÓN ENFERMERÍA
+      { id: 'denf-1', seccion: 'DIRECCIÓN ENFERMERÍA', descripcion: 'SUPERVISORES DE GUARDIA ENFERMERÍA', extension: '38179' },
+      { id: 'denf-2', seccion: 'DIRECCIÓN ENFERMERÍA', descripcion: 'RECEPCIÓN DIRECCIÓN ENFERMERÍA', extension: '35104' },
+      { id: 'denf-3', seccion: 'DIRECCIÓN ENFERMERÍA', descripcion: 'SUPERVISORES DE GUARDIA DIRECCIÓN ENFERMERÍA', extension: '35425' },
+
+      // FARMACIA
+      { id: 'farm-1', seccion: 'FARMACIA', descripcion: 'FARMACIA ATENCIÓN VENTANA', extension: '33466' },
+      { id: 'farm-2', seccion: 'FARMACIA', descripcion: 'FARMACIA DESPACHO FARMACÉUTICAS', extension: '35538' },
+      { id: 'farm-3', seccion: 'FARMACIA', descripcion: 'FARMACIA UNIDOSIS KARDEX', extension: '35031' },
+      { id: 'farm-4', seccion: 'FARMACIA', descripcion: 'FARMACIA SUPERVISORA', extension: '33458' },
+
+      // HOSPITALIZACIÓN CIRUGÍA
+      { id: 'hcir-1', seccion: 'HOSPITALIZACIÓN CIRUGÍA', descripcion: 'SUPERVISORA CIRUGÍA A1', extension: '35274' },
+      { id: 'hcir-2', seccion: 'HOSPITALIZACIÓN CIRUGÍA', descripcion: 'CIRUGÍA A1 CONTROL 1', extension: '35400' },
+      { id: 'hcir-3', seccion: 'HOSPITALIZACIÓN CIRUGÍA', descripcion: 'CIRUGÍA A1 CONTROL 2', extension: '35401' },
+      { id: 'hcir-4', seccion: 'HOSPITALIZACIÓN CIRUGÍA', descripcion: 'DP MÉDICO CIRUGÍA A1', extension: '35389' },
+
+      // HOSPITALIZACIÓN PLANTA A0
+      { id: 'ha0-1', seccion: 'HOSPITALIZACIÓN PLANTA A0', descripcion: 'CONTROL PLANTA', extension: '35419' },
+      { id: 'ha0-2', seccion: 'HOSPITALIZACIÓN PLANTA A0', descripcion: 'SUPERVISORA (A0 LARGA ESTANCIA)', extension: '35591' },
+      { id: 'ha0-3', seccion: 'HOSPITALIZACIÓN PLANTA A0', descripcion: 'ZONA DE TRABAJO ENFERMERAS (A0 LARGA ESTANCIA)', extension: '35417' },
+      { id: 'ha0-4', seccion: 'HOSPITALIZACIÓN PLANTA A0', descripcion: 'SALA MEDICACIÓN (A0 LARGA ESTANCIA)', extension: '33428' },
+
+      // INFORMÁTICA
+      { id: 'inf-1', seccion: 'INFORMÁTICA', descripcion: 'INFORMÁTICA SOPORTE', extension: '35001' },
+      { id: 'inf-2', seccion: 'INFORMÁTICA', descripcion: 'INFORMÁTICA JEFE DE SERVICIO', extension: '35123' },
+      { id: 'inf-3', seccion: 'INFORMÁTICA', descripcion: 'INFORMÁTICA DRAGO AE', extension: '35127' },
+      { id: 'inf-4', seccion: 'INFORMÁTICA', descripcion: 'INFORMÁTICA COMUNICACIONES', extension: '35124' },
+      { id: 'inf-5', seccion: 'INFORMÁTICA', descripcion: 'INFORMÁTICA SEGURIDAD', extension: '38175' },
+
+      // LABORATORIO
+      { id: 'lab-1', seccion: 'LABORATORIO', descripcion: 'LABORATORIO RECEPCIÓN', extension: '35312' },
+      { id: 'lab-2', seccion: 'LABORATORIO', descripcion: 'LABORATORIO (ZONA URGENCIAS)', extension: '35320' },
+      { id: 'lab-3', seccion: 'LABORATORIO', descripcion: 'LABORATORIO BANCO DE SANGRE', extension: '35313' },
+      { id: 'lab-4', seccion: 'LABORATORIO', descripcion: 'MICROBIOLOGÍA (LABORATORIO)', extension: '35354' },
+      { id: 'lab-5', seccion: 'LABORATORIO', descripcion: 'LABORATORIO (BIOQUÍMICA)', extension: '35323' },
+
+      // QUIRÓFANO
+      { id: 'quir-1', seccion: 'QUIRÓFANO', descripcion: 'SUPERVISORA QUIRÓFANO', extension: '35192' },
+      { id: 'quir-2', seccion: 'QUIRÓFANO', descripcion: 'QUIRÓFANO URPA', extension: '35453' },
+      { id: 'quir-3', seccion: 'QUIRÓFANO', descripcion: 'QUIRÓFANO PREQUIRÓFANO (PREPARACIÓN)', extension: '38130' },
+      { id: 'quir-4', seccion: 'QUIRÓFANO', descripcion: 'QUIRÓFANO CELADORES', extension: '35452' },
+
+      // RADIOLOGÍA
+      { id: 'rad-1', seccion: 'RADIOLOGÍA', descripcion: 'RADIOLOGÍA ADMISIÓN', extension: '35090' },
+      { id: 'rad-2', seccion: 'RADIOLOGÍA', descripcion: 'RADIOLOGÍA CITAS', extension: '35290' },
+      { id: 'rad-3', seccion: 'RADIOLOGÍA', descripcion: 'RADIOLOGÍA SALA ESCÁNER', extension: '35271' },
+      { id: 'rad-4', seccion: 'RADIOLOGÍA', descripcion: 'RADIOLOGÍA SALA RM', extension: '35278' },
+
+      // UCI
+      { id: 'uci-1', seccion: 'UCI', descripcion: 'SUPERVISORA UCI', extension: '35432' },
+      { id: 'uci-2', seccion: 'UCI', descripcion: 'MÉDICO GUARDIA UCI', extension: '35444' },
+      { id: 'uci-3', seccion: 'UCI', descripcion: 'UCI ATENCIÓN A FAMILIARES', extension: '35441' },
+      { id: 'uci-4', seccion: 'UCI', descripcion: 'COORDINACIÓN TRASPLANTES', extension: '35590' },
+
+      // URGENCIAS
+      { id: 'urg-1', seccion: 'URGENCIAS', descripcion: 'URGENCIAS TRIAJE', extension: '35275' },
+      { id: 'urg-2', seccion: 'URGENCIAS', descripcion: 'CONTROL URGENCIAS', extension: '35264' },
+      { id: 'urg-3', seccion: 'URGENCIAS', descripcion: 'REANIMACIÓN ADULTOS', extension: '35265' },
+      { id: 'urg-4', seccion: 'URGENCIAS', descripcion: 'SUPERVISORA URGENCIAS', extension: '35262' },
+      { id: 'urg-5', seccion: 'URGENCIAS', descripcion: 'URGENCIAS INFORMADOR CHAQUETAS VERDES', extension: '35276' },
+      { id: 'urg-6', seccion: 'URGENCIAS', descripcion: 'URGENCIAS SALA INFANTIL', extension: '35285' }
+    ];
+
+    // Teléfonos de acceso rápido fijos en la barra superior
+    const QUICK_ACCESS = [
+      { label: 'Centralita', ext: '35999', style: 'bg-scs-50 text-scs-800 border-scs-200 hover:bg-scs-100' },
+      { label: 'Urgencias Triaje', ext: '35275', style: 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' },
+      { label: 'Desfibrilador P-2', ext: '38139', style: 'bg-red-50 text-red-800 border-red-200 hover:bg-red-100' },
+      { label: 'Sup. Guardia Enf.', ext: '38179', style: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
+      { label: 'Soporte Informática', ext: '35001', style: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      searchQuery: '',
+      selectedSection: 'ALL',
+      selectedLetter: 'ALL',
+      onlyFavorites: false,
+      drawerSearch: '',
+      favorites: loadFavorites()
+    };
+
+    // Referencias DOM
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const sectionSelect = document.getElementById('sectionSelect');
+    const sidebarSections = document.getElementById('sidebarSections');
+    const sectionCountBadge = document.getElementById('sectionCountBadge');
+    const alphabetFilter = document.getElementById('alphabetFilter');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const resultsTitle = document.getElementById('resultsTitle');
+    const resultsCount = document.getElementById('resultsCount');
+    const emptyState = document.getElementById('emptyState');
+    const toggleFavoritesBtn = document.getElementById('toggleFavoritesBtn');
+    const favCount = document.getElementById('favCount');
+    const mobileFavBadge = document.getElementById('mobileFavBadge');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    const emptyResetBtn = document.getElementById('emptyResetBtn');
+    const quickAccessContainer = document.getElementById('quickAccessContainer');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+
+    // Referencias específicas de móvil (Drawer y Navegación inferior)
+    const mobileSectionTrigger = document.getElementById('mobileSectionTrigger');
+    const mobileSectionLabel = document.getElementById('mobileSectionLabel');
+    const sectionsDrawerBackdrop = document.getElementById('sectionsDrawerBackdrop');
+    const sectionsDrawer = document.getElementById('sectionsDrawer');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const drawerSectionSearch = document.getElementById('drawerSectionSearch');
+    const drawerSectionsList = document.getElementById('drawerSectionsList');
+    const navAgendaBtn = document.getElementById('navAgendaBtn');
+    const navSectionsBtn = document.getElementById('navSectionsBtn');
+    const navFavoritesBtn = document.getElementById('navFavoritesBtn');
+
+    let toastTimer = null;
+
+    // =========================================================================
+    // 3. UTILIDADES (Normalización, Favoritos y Portapapeles)
+    // =========================================================================
+
+    /**
+     * Normaliza texto eliminando tildes y convirtiendo a minúsculas
+     * para permitir búsquedas rápidas sin errores por acentos.
+     */
+    function normalizeText(text) {
+      return String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    /**
+     * Carga los IDs favoritos guardados en localStorage de forma segura.
+     */
+    function loadFavorites() {
+      try {
+        const saved = localStorage.getItem('hulp_agenda_favs');
+        return saved ? new Set(JSON.parse(saved)) : new Set(['cent-1', 'inf-1']);
+      } catch (err) {
+        return new Set(['cent-1', 'inf-1']);
+      }
+    }
+
+    /**
+     * Guarda los favoritos en localStorage.
+     */
+    function saveFavorites() {
+      try {
+        localStorage.setItem('hulp_agenda_favs', JSON.stringify(Array.from(state.favorites)));
+      } catch (err) {
+        // Ignorar si el almacenamiento local está restringido
+      }
+    }
+
+    /**
+     * Copia una extensión al portapapeles usando document.execCommand('copy')
+     * para asegurar máxima compatibilidad en iframes y navegadores corporativos.
+     */
+    function copyExtension(extension, label) {
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = extension;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast(`Extensión ${extension} copiada (${label})`);
+      } catch (err) {
+        showToast(`Extensión: ${extension}`);
+      }
+    }
+
+    /**
+     * Muestra un aviso visual discreto en la esquina inferior derecha.
+     */
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 2400);
+    }
+
+    /**
+     * Abre y cierra el panel deslizable de secciones en móvil.
+     */
+    function openSectionsDrawer() {
+      state.drawerSearch = '';
+      drawerSectionSearch.value = '';
+      renderDrawerSections();
+      sectionsDrawerBackdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        sectionsDrawer.classList.remove('translate-y-full');
+      });
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeSectionsDrawer() {
+      sectionsDrawer.classList.add('translate-y-full');
+      sectionsDrawerBackdrop.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    /**
+     * Obtiene la lista ordenada de secciones únicas y su conteo de registros.
+     */
+    function getSectionsMeta() {
+      const counts = {};
+      SAMPLE_CONTACTS.forEach(item => {
+        counts[item.seccion] = (counts[item.seccion] || 0) + 1;
+      });
+      return Object.keys(counts)
+        .sort((a, b) => a.localeCompare(b, 'es'))
+        .map(name => ({ name, count: counts[name], letter: normalizeText(name).charAt(0).toUpperCase() }));
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE COMPONENTES
+    // =========================================================================
+
+    function renderQuickAccess() {
+      quickAccessContainer.innerHTML = '';
+      QUICK_ACCESS.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-semibold transition cursor-pointer shrink-0 active:scale-95 ${item.style}`;
+        btn.innerHTML = `
+          <span>${item.label}</span>
+          <span class="font-mono text-base font-bold px-2 py-0.5 rounded-md bg-white/85">${item.ext}</span>
+        `;
+        btn.addEventListener('click', () => copyExtension(item.ext, item.label));
+        quickAccessContainer.appendChild(btn);
+      });
+    }
+
+    function renderDrawerSections() {
+      const sections = getSectionsMeta();
+      const query = normalizeText(state.drawerSearch);
+      const filteredSections = query
+        ? sections.filter(s => normalizeText(s.name).includes(query))
+        : sections;
+
+      drawerSectionsList.innerHTML = '';
+
+      // Opción "Todas las secciones" si no hay filtro en el drawer
+      if (!query) {
+        const isAllActive = state.selectedSection === 'ALL' && !state.onlyFavorites;
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = `w-full flex items-center justify-between px-4 py-4 rounded-xl text-left text-base font-bold transition ${
+          isAllActive ? 'bg-scs-700 text-white' : 'bg-slate-50 text-slate-800 active:bg-slate-100'
+        }`;
+        allBtn.innerHTML = `
+          <span>Todas las secciones</span>
+          <span class="text-sm px-2.5 py-0.5 rounded-full ${isAllActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}">${SAMPLE_CONTACTS.length}</span>
+        `;
+        allBtn.addEventListener('click', () => {
+          state.selectedSection = 'ALL';
+          state.selectedLetter = 'ALL';
+          state.onlyFavorites = false;
+          closeSectionsDrawer();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        drawerSectionsList.appendChild(allBtn);
+      }
+
+      if (filteredSections.length === 0) {
+        drawerSectionsList.innerHTML = '<p class="text-center text-base text-slate-400 py-8">No hay secciones con ese nombre.</p>';
+        return;
+      }
+
+      filteredSections.forEach(sec => {
+        const isActive = state.selectedSection === sec.name && !state.onlyFavorites;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full flex items-center justify-between px-4 py-4 rounded-xl text-left text-base transition ${
+          isActive
+            ? 'bg-scs-50 text-scs-800 font-bold border border-scs-200'
+            : 'bg-white text-slate-700 font-medium border border-slate-100 active:bg-slate-100'
+        }`;
+        btn.innerHTML = `
+          <span class="truncate pr-3">${sec.name}</span>
+          <span class="text-sm px-2.5 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-scs-600 text-white' : 'bg-slate-100 text-slate-500'}">${sec.count}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedSection = sec.name;
+          state.selectedLetter = 'ALL';
+          state.onlyFavorites = false;
+          closeSectionsDrawer();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        drawerSectionsList.appendChild(btn);
+      });
+    }
+
+    function renderMobileNavState() {
+      // Actualizar etiqueta del botón selector en móvil
+      mobileSectionLabel.textContent =
+        state.selectedSection === 'ALL' ? 'Todas las secciones' : state.selectedSection;
+
+      // Actualizar estado visual de las pestañas inferiores
+      const activeClasses = ['text-scs-700', 'font-bold'];
+      const inactiveClasses = ['text-slate-500', 'font-medium'];
+
+      [navAgendaBtn, navSectionsBtn, navFavoritesBtn].forEach(btn => {
+        btn.classList.remove(...activeClasses);
+        btn.classList.add(...inactiveClasses);
+      });
+
+      if (state.onlyFavorites) {
+        navFavoritesBtn.classList.remove(...inactiveClasses);
+        navFavoritesBtn.classList.add('text-amber-600', 'font-bold');
+      } else {
+        navFavoritesBtn.classList.remove('text-amber-600', 'font-bold');
+        if (state.selectedSection !== 'ALL') {
+          navSectionsBtn.classList.remove(...inactiveClasses);
+          navSectionsBtn.classList.add(...activeClasses);
+        } else {
+          navAgendaBtn.classList.remove(...inactiveClasses);
+          navAgendaBtn.classList.add(...activeClasses);
+        }
+      }
+    }
+
+    function renderSectionControls() {
+      const sections = getSectionsMeta();
+      sectionCountBadge.textContent = sections.length;
+
+      // 1. Selector desplegable (móvil y escritorio)
+      sectionSelect.innerHTML = `<option value="ALL">Todas las secciones (${SAMPLE_CONTACTS.length})</option>`;
+      sections.forEach(sec => {
+        const opt = document.createElement('option');
+        opt.value = sec.name;
+        opt.textContent = `${sec.name} (${sec.count})`;
+        if (state.selectedSection === sec.name) opt.selected = true;
+        sectionSelect.appendChild(opt);
+      });
+
+      // 2. Panel lateral de secciones (escritorio)
+      sidebarSections.innerHTML = '';
+
+      // Opción "Todas las secciones"
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      const isAllActive = state.selectedSection === 'ALL' && !state.onlyFavorites && state.selectedLetter === 'ALL';
+      allBtn.className = `w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-sm font-semibold transition ${
+        isAllActive ? 'bg-scs-700 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'
+      }`;
+      allBtn.innerHTML = `
+        <span>Todas las secciones</span>
+        <span class="text-xs px-2 py-0.5 rounded-full ${isAllActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}">${SAMPLE_CONTACTS.length}</span>
+      `;
+      allBtn.addEventListener('click', () => {
+        state.selectedSection = 'ALL';
+        state.selectedLetter = 'ALL';
+        state.onlyFavorites = false;
+        renderAll();
+      });
+      sidebarSections.appendChild(allBtn);
+
+      // Botón por cada sección
+      sections.forEach(sec => {
+        const isActive = state.selectedSection === sec.name && !state.onlyFavorites;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs sm:text-sm transition ${
+          isActive
+            ? 'bg-scs-50 text-scs-800 font-bold border border-scs-200'
+            : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900'
+        }`;
+        btn.innerHTML = `
+          <span class="truncate pr-2">${sec.name}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-scs-600 text-white' : 'bg-slate-100 text-slate-500'}">${sec.count}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedSection = sec.name;
+          state.selectedLetter = 'ALL';
+          state.onlyFavorites = false;
+          renderAll();
+        });
+        sidebarSections.appendChild(btn);
+      });
+    }
+
+    function renderAlphabetFilter() {
+      const sections = getSectionsMeta();
+      const availableLetters = new Set(sections.map(s => s.letter));
+      const letters = ['ALL', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U'];
+
+      alphabetFilter.innerHTML = '';
+
+      letters.forEach(letter => {
+        const isAll = letter === 'ALL';
+        const isAvailable = isAll || availableLetters.has(letter);
+        const isActive = state.selectedLetter === letter;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !isAvailable;
+        btn.textContent = isAll ? 'Todas' : letter;
+        btn.className = `px-3.5 py-2 rounded-lg text-sm font-bold transition shrink-0 ${
+          isActive
+            ? 'bg-scs-700 text-white shadow-sm'
+            : isAvailable
+              ? 'bg-slate-100 text-slate-700 hover:bg-scs-100 hover:text-scs-800'
+              : 'bg-slate-50 text-slate-300 cursor-not-allowed'
+        }`;
+
+        if (isAvailable) {
+          btn.addEventListener('click', () => {
+            state.selectedLetter = letter;
+            state.selectedSection = 'ALL';
+            state.onlyFavorites = false;
+            renderAll();
+          });
+        }
+        alphabetFilter.appendChild(btn);
+      });
+    }
+
+    function renderResults() {
+      const normalizedQuery = normalizeText(state.searchQuery);
+
+      // Filtrado combinado
+      const filtered = SAMPLE_CONTACTS.filter(item => {
+        if (state.onlyFavorites && !state.favorites.has(item.id)) return false;
+        if (state.selectedSection !== 'ALL' && item.seccion !== state.selectedSection) return false;
+        if (state.selectedLetter !== 'ALL') {
+          const firstLetter = normalizeText(item.seccion).charAt(0).toUpperCase();
+          if (firstLetter !== state.selectedLetter) return false;
+        }
+        if (normalizedQuery) {
+          const hayMatch =
+            normalizeText(item.descripcion).includes(normalizedQuery) ||
+            normalizeText(item.seccion).includes(normalizedQuery) ||
+            item.extension.includes(normalizedQuery);
+          if (!hayMatch) return false;
+        }
+        return true;
+      });
+
+      // Actualizar contadores y cabeceras
+      favCount.textContent = state.favorites.size;
+      mobileFavBadge.textContent = state.favorites.size;
+      mobileFavBadge.classList.toggle('hidden', state.favorites.size === 0);
+      resultsCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'ext.' : 'exts.'}`;
+
+      if (state.onlyFavorites) {
+        resultsTitle.textContent = 'Tus favoritos';
+      } else if (state.selectedSection !== 'ALL') {
+        resultsTitle.textContent = state.selectedSection;
+      } else if (state.selectedLetter !== 'ALL') {
+        resultsTitle.textContent = `Secciones por "${state.selectedLetter}"`;
+      } else {
+        resultsTitle.textContent = 'Todas las secciones';
+      }
+
+      // Estilo activo del botón de favoritos
+      if (state.onlyFavorites) {
+        toggleFavoritesBtn.classList.add('bg-amber-50', 'border-amber-400', 'text-amber-800');
+        toggleFavoritesBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
+      } else {
+        toggleFavoritesBtn.classList.remove('bg-amber-50', 'border-amber-400', 'text-amber-800');
+        toggleFavoritesBtn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
+      }
+
+      // Mostrar u ocultar botón de restablecer
+      const hasActiveFilters =
+        state.searchQuery.trim() !== '' ||
+        state.selectedSection !== 'ALL' ||
+        state.selectedLetter !== 'ALL' ||
+        state.onlyFavorites;
+      resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters);
+      clearSearchBtn.classList.toggle('hidden', state.searchQuery.trim() === '');
+
+      // Renderizar estado vacío o tarjetas agrupadas por sección
+      resultsContainer.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      // Agrupar resultados por sección
+      const grouped = {};
+      filtered.forEach(item => {
+        if (!grouped[item.seccion]) grouped[item.seccion] = [];
+        grouped[item.seccion].push(item);
+      });
+
+      Object.keys(grouped)
+        .sort((a, b) => a.localeCompare(b, 'es'))
+        .forEach(sectionName => {
+          const items = grouped[sectionName];
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden';
+
+          // Cabecera de sección
+          const header = document.createElement('div');
+          header.className = 'px-4 sm:px-5 py-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-2';
+          header.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-scs-600 shrink-0"></span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-800 tracking-wide truncate">${sectionName}</h3>
+            </div>
+            <span class="text-sm font-semibold text-slate-500 shrink-0">${items.length} ${items.length === 1 ? 'ext.' : 'exts.'}</span>
+          `;
+          card.appendChild(header);
+
+          // Lista de extensiones dentro de la sección
+          const list = document.createElement('div');
+          list.className = 'divide-y divide-slate-100';
+
+          items.forEach(contact => {
+            const isFav = state.favorites.has(contact.id);
+            const row = document.createElement('div');
+            row.className = 'px-3.5 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-scs-50/40 transition';
+
+            // Descripción y botón favorito
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-2.5 min-w-0';
+
+            const favBtn = document.createElement('button');
+            favBtn.type = 'button';
+            favBtn.title = isFav ? 'Quitar de favoritos' : 'Añadir a favoritos';
+            favBtn.className = `p-2 -ml-1 rounded-xl transition shrink-0 ${
+              isFav ? 'text-amber-500 bg-amber-50 hover:bg-amber-100' : 'text-slate-300 hover:text-amber-400 hover:bg-slate-100'
+            }`;
+            favBtn.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+            `;
+            favBtn.addEventListener('click', () => {
+              if (state.favorites.has(contact.id)) {
+                state.favorites.delete(contact.id);
+              } else {
+                state.favorites.add(contact.id);
+              }
+              saveFavorites();
+              renderResults();
+            });
+
+            const descWrap = document.createElement('div');
+            descWrap.className = 'min-w-0';
+            descWrap.innerHTML = `<p class="text-base sm:text-lg font-semibold text-slate-800 leading-snug break-words">${contact.descripcion}</p>`;
+
+            left.appendChild(favBtn);
+            left.appendChild(descWrap);
+
+            // Botón de extensión (copia rápida en un toque)
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.title = 'Copiar extensión';
+            copyBtn.className = 'shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl bg-scs-50 hover:bg-scs-700 active:bg-scs-800 text-scs-900 hover:text-white border border-scs-200 hover:border-scs-700 font-mono text-lg sm:text-xl font-bold tracking-wide transition group';
+            copyBtn.innerHTML = `
+              <span>${contact.extension}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5 text-scs-500 group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            `;
+            copyBtn.addEventListener('click', () => copyExtension(contact.extension, contact.descripcion));
+
+            row.appendChild(left);
+            row.appendChild(copyBtn);
+            list.appendChild(row);
+          });
+
+          card.appendChild(list);
+          resultsContainer.appendChild(card);
+        });
+    }
+
+    function renderAll() {
+      renderSectionControls();
+      renderAlphabetFilter();
+      renderMobileNavState();
+      renderResults();
+    }
+
+    function resetFilters() {
+      state.searchQuery = '';
+      state.selectedSection = 'ALL';
+      state.selectedLetter = 'ALL';
+      state.onlyFavorites = false;
+      searchInput.value = '';
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. EVENTOS E INICIALIZACIÓN
+    // =========================================================================
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderResults();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      searchInput.focus();
+      renderResults();
+    });
+
+    sectionSelect.addEventListener('change', (e) => {
+      state.selectedSection = e.target.value;
+      state.selectedLetter = 'ALL';
+      state.onlyFavorites = false;
+      renderAll();
+    });
+
+    toggleFavoritesBtn.addEventListener('click', () => {
+      state.onlyFavorites = !state.onlyFavorites;
+      renderAll();
+    });
+
+    // Eventos del panel deslizable y barra inferior móvil
+    mobileSectionTrigger.addEventListener('click', openSectionsDrawer);
+    closeDrawerBtn.addEventListener('click', closeSectionsDrawer);
+    sectionsDrawerBackdrop.addEventListener('click', closeSectionsDrawer);
+
+    drawerSectionSearch.addEventListener('input', (e) => {
+      state.drawerSearch = e.target.value;
+      renderDrawerSections();
+    });
+
+    navAgendaBtn.addEventListener('click', () => {
+      state.onlyFavorites = false;
+      state.selectedSection = 'ALL';
+      state.selectedLetter = 'ALL';
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    navSectionsBtn.addEventListener('click', openSectionsDrawer);
+
+    navFavoritesBtn.addEventListener('click', () => {
+      state.onlyFavorites = true;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    resetFiltersBtn.addEventListener('click', resetFilters);
+    emptyResetBtn.addEventListener('click', resetFilters);
+
+    // Carga inicial
+    renderQuickAccess();
+    renderAll();
+  </script>
+</body>
+</html>
